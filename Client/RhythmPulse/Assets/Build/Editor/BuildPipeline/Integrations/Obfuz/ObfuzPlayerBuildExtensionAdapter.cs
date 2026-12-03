@@ -1,28 +1,8 @@
 using System;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Build.Pipeline.Editor
 {
-    public static class ObfuzPlayerBuildExtensionIds
-    {
-        public const string Provider = "obfuz";
-        public const string EnvironmentGuard = "obfuz-player-settings";
-        public const string Compatibility = "obfuz-player";
-    }
-
-    [CreateAssetMenu(menuName = "CycloneGames/Build/Player Extensions/Obfuz")]
-    [PlayerBuildExtensionAuthoring(
-        ObfuzPlayerBuildExtensionIds.Provider,
-        DisplayName = "Obfuz",
-        Description = "Uses the durable Obfuz Player pipeline and validates its generated Encryption VM.",
-        RequiredEditorTypeName = "Obfuz.Settings.ObfuzSettings")]
-    public sealed class ObfuzPlayerBuildExtensionConfiguration :
-        PlayerBuildExtensionConfiguration
-    {
-        public override string ProviderId => ObfuzPlayerBuildExtensionIds.Provider;
-    }
-
     [PlayerBuildExtensionAdapterRegistration(
         ObfuzPlayerBuildExtensionIds.Provider,
         ObfuzPlayerBuildExtensionIds.Compatibility,
@@ -65,7 +45,7 @@ namespace Build.Pipeline.Editor
             else if (!enabled)
             {
                 errors.Add(
-                    "The Obfuz Player extension is selected, but the durable Obfuz Player pipeline setting is disabled.");
+                    "The Obfuz Player extension is selected, but buildPipelineSettings.enable is false in the persisted Obfuz settings.");
             }
 
             if (!ObfuzIntegrator.VerifyEncryptionVMCompiled())
@@ -108,7 +88,7 @@ namespace Build.Pipeline.Editor
             {
                 return new[]
                 {
-                    "Obfuz is installed, but its durable Player pipeline setting cannot be read. Provision and save ProjectSettings/Obfuz.asset before building."
+                    "Obfuz is installed, but its persisted BuildPipeline setting cannot be read. Provision and save ProjectSettings/Obfuz.asset before building."
                 };
             }
 
@@ -120,8 +100,8 @@ namespace Build.Pipeline.Editor
             return new[]
             {
                 enabled
-                    ? "The durable Obfuz Player pipeline is enabled, but the Player configuration does not select the Obfuz extension. Add the extension or disable and save the Obfuz setting."
-                    : "The Player configuration selects Obfuz, but the durable Obfuz Player pipeline is disabled. Enable and save the Obfuz setting."
+                    ? "The persisted Obfuz BuildPipeline integration is enabled, but the Player extension selection does not contain the Obfuz marker. Add the marker or disable and save the Obfuz setting."
+                    : "The Player extension selection contains Obfuz, but buildPipelineSettings.enable is false. Enable and save the Obfuz setting."
             };
         }
 

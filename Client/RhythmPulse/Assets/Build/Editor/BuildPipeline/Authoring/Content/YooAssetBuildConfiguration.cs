@@ -216,13 +216,21 @@ namespace Build.Pipeline.Editor
     }
 
     [AssetContentProviderAuthoring(
-        YooAssetBuildConfig.ProviderIdValue,
+        YooAssetBuildConfiguration.ProviderIdValue,
         "YooAsset",
         Description = "Build and publish one or more YooAsset packages.",
         RequiredEditorTypeName = "YooAsset.Editor.BundleCollectorSettingData",
         Order = 200)]
-    [CreateAssetMenu(menuName = "CycloneGames/Build/YooAsset Build Config")]
-    public sealed class YooAssetBuildConfig : AssetContentBuildConfiguration
+    [BuildConfigurationAuthoring(
+        BuildConfigurationRole.StepConfiguration,
+        OwnerStepTypeId = "asset-content",
+        Purpose = "Defines the package, version, compression and cryptography policy for one asset-content invocation using YooAsset.",
+        ParameterSource = "Bundle collection rules are defined in the YooAsset settings.",
+        WiringHint = "Assign this asset to an enabled 'asset-content' invocation in a BuildData profile.")]
+    [CreateAssetMenu(
+        menuName = "CycloneGames/Build/Content/YooAsset",
+        fileName = "YooAssetBuildConfiguration")]
+    public sealed class YooAssetBuildConfiguration : AssetContentBuildConfiguration
     {
         public const string ProviderIdValue = "yooasset";
 
