@@ -41,6 +41,9 @@ namespace Build.Pipeline.Editor
             Array.Empty<AssetContentProviderDescriptor>();
         private IReadOnlyList<HotUpdateProviderDescriptor> hotUpdateProviderDescriptors =
             Array.Empty<HotUpdateProviderDescriptor>();
+        private IReadOnlyList<AtlasPipelineProviderDescriptor>
+            atlasPipelineProviderDescriptors =
+                Array.Empty<AtlasPipelineProviderDescriptor>();
         private GUIContent[] stepChoiceLabels = Array.Empty<GUIContent>();
         private string[] stepChoiceIds = Array.Empty<string>();
         private ReorderableList additionalSceneList;
@@ -49,7 +52,8 @@ namespace Build.Pipeline.Editor
         private string versionInfoTargetOccupationError;
         private BuildWorkspaceSnapshot workspaceSnapshot;
         private string workspaceInspectionError;
-        private bool showAdvancedRecipe;
+        private bool showQuickSetup;
+        private bool showBuildSteps = true;
         private bool showAdvancedVersionInfo;
         private bool showReadiness = true;
         private bool showRecipe = true;
@@ -60,6 +64,7 @@ namespace Build.Pipeline.Editor
         private bool showSourceQualification = true;
         private bool showValidation = true;
         private bool showBuildActions = true;
+        private bool showFocusedBuilds;
         private bool showWorkspaceDetails;
         private int focusedInvocationIndex;
 
@@ -98,6 +103,7 @@ namespace Build.Pipeline.Editor
                 BuildDataInspectorFieldNames.Profile.CheatBuildMode);
 
             RefreshCatalog();
+            InvalidateRecipeGraphSnapshot();
             CreateAdditionalSceneList();
             CreateStepList();
             RefreshWorkspaceSnapshot();
@@ -404,7 +410,7 @@ namespace Build.Pipeline.Editor
                     ? BuildInspectorTone.Info
                     : BuildInspectorTone.Error);
             BuildInspectorUi.DrawStatusRow(
-                "Validation",
+                "Configuration",
                 errors.Count == 0 && string.IsNullOrEmpty(catalogError)
                     ? "Ready"
                     : $"{errors.Count + (string.IsNullOrEmpty(catalogError) ? 0 : 1)} issue(s)",
@@ -438,14 +444,16 @@ namespace Build.Pipeline.Editor
         {
             int issueCount = errors.Count + (string.IsNullOrEmpty(catalogError) ? 0 : 1);
             showValidation = BuildInspectorUi.DrawFoldoutHeader(
-                "Validation",
+                "Configuration Validation",
                 showValidation,
                 issueCount == 0
                     ? BuildInspectorUi.SafetyColor
                     : BuildInspectorUi.HotUpdateColor,
                 new BuildInspectorStatus(
                     issueCount == 0 ? BuildInspectorTone.Ready : BuildInspectorTone.Error,
-                    issueCount == 0 ? "READY" : $"{issueCount} ISSUE{(issueCount == 1 ? string.Empty : "S")}"));
+                    issueCount == 0
+                        ? "PREFLIGHT READY"
+                        : $"{issueCount} ISSUE{(issueCount == 1 ? string.Empty : "S")}"));
             if (!showValidation)
             {
                 return;
@@ -465,7 +473,7 @@ namespace Build.Pipeline.Editor
             if (issueCount == 0)
             {
                 BuildInspectorUi.DrawStatusRow(
-                    "Profile",
+                    "Profile Inputs",
                     "Ready for preflight",
                     BuildInspectorTone.Ready);
                 BuildInspectorUi.DrawMutedText(
@@ -623,6 +631,21 @@ namespace Build.Pipeline.Editor
                 errors.Add(
                     "Hot-update provider catalog is invalid: " +
                     exception.Message);
+            }
+
+            try
+            {
+                atlasPipelineProviderDescriptors =
+                    AtlasPipelineBuildAdapterRegistry.GetProviderDescriptors(
+                        errors);
+            }
+            catch (Exception exception)
+            {
+                atlasPipelineProviderDescriptors =
+                    Array.Empty<AtlasPipelineProviderDescriptor>();
+                errors.Add(
+                    "Atlas Pipeline provider catalog is invalid: "
+                    + exception.Message);
             }
 
             catalogError = errors.Count == 0 ? null : string.Join("\n", errors);
