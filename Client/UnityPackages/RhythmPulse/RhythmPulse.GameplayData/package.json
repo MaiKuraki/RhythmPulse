@@ -7,7 +7,7 @@
   "unityRelease": "0f1",
   "dependencies": {
     "jp.hadashikick.vyaml": "1.0.0",
-    "com.github.messagepack-csharp": "3.1.0",
+    "com.messagepack-csharp.unity": "4.0.0",
     "com.cyclone-games.logging": "1.0.0",
     "com.cyclone-games.utility": "1.0.0"
   },
