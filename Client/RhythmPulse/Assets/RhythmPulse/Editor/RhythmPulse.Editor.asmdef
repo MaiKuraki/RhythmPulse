@@ -2,15 +2,16 @@
     "name": "RhythmPulse.Editor",
     "rootNamespace": "",
     "references": [
+        "Unity.TextMeshPro",
+        "RhythmPulse.AOT",
         "RhythmPulse.HotUpdate",
+        "RhythmPulse.GameplayData.Runtime",
         "CycloneGames.Utility.Runtime",
         "CycloneGames.AssetManagement.Runtime",
         "CycloneGames.Factory.Runtime",
         "CycloneGames.Logging.Core",
         "CycloneGames.UIFramework.Runtime",
-        "FancyScrollView",
-        "RhythmPulse.AOT",
-        "RhythmPulse.GameplayData.Runtime"
+        "FancyScrollView"
     ],
     "includePlatforms": [
         "Editor"
