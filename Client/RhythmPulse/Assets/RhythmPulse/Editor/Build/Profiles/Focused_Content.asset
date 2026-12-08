@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d806e2431ddff56488ec90fe262e1c15, type: 3}
-  m_Name: BuildData
+  m_Name: Focused_Content
   m_EditorClassIdentifier: 
   launchScene: {fileID: 102900000, guid: 99c9720ab356a0642a771bea13969a05, type: 3}
   applicationVersion: 0.1.0
@@ -24,10 +24,10 @@ MonoBehaviour:
   - enabled: 1
     invocationId: asset-content
     stepTypeId: asset-content
-    configuration: {fileID: 11400000, guid: f127e7a240f197f4082b13bf0acf8b46, type: 2}
+    configuration: {fileID: 11400000, guid: 470ca3ce023eda1469883c12b8c71a77, type: 2}
     incrementality: 0
     dependencies: []
-  - enabled: 1
+  - enabled: 0
     invocationId: player
     stepTypeId: player
     configuration: {fileID: 0}
@@ -36,4 +36,5 @@ MonoBehaviour:
     - invocationId: asset-content
       mode: 1
   cheatBuildMode: 0
-  sourceCleanlinessPolicy: 1
+  integrationQualificationPolicy: 0
+  sourceCleanlinessPolicy: 0
