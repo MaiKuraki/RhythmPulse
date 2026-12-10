@@ -30,7 +30,7 @@ namespace RhythmPulse.Audio
 
         private void Initialize()
         {
-            _audioManager = UnityEngine.Object.FindFirstObjectByType<AudioManager>();
+            _audioManager = UnityEngine.Object.FindAnyObjectByType<AudioManager>();
             if (_audioManager == null)
             {
                 RPLog.Channel.Error("No AudioManager instance found in the scene");

@@ -72,7 +72,7 @@ namespace RhythmPulse.Services
             {
                 _cached = MainCamera.Instance;
                 if (_cached == null)
-                    _cached = UnityEngine.Object.FindFirstObjectByType<MainCamera>();
+                    _cached = UnityEngine.Object.FindAnyObjectByType<MainCamera>();
             }
             return _cached;
         }

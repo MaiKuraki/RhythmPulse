@@ -13,7 +13,7 @@ namespace RhythmPulse.Misc
     /// Scene scopes are children of <see cref="ProjectSharedLifetimeScope"/> and hold the scene-local
     /// registrations (timeline, gameplay manager, ...). Objects created at runtime must be injected from
     /// the scene scope when one is loaded, and from the project scope otherwise. The lookup is cached per
-    /// scene handle because <c>FindObjectsByType</c> is far too expensive to run per spawned object.
+    /// scene identity because <c>FindObjectsByType</c> is far too expensive to run per spawned object.
     /// </para>
     /// <para>
     /// Kept separate from the spawner so that everything that creates objects outside the spawner path
@@ -28,8 +28,10 @@ namespace RhythmPulse.Misc
         private readonly IObjectResolver _projectResolver;
         private LifetimeScope _cachedScope;
         private IObjectResolver _cachedResolver;
-        private int _cachedSceneHandle = -1;
+        private UnityEngine.SceneManagement.Scene _cachedScene;
+        private bool _fallbackCached;
         private bool _subscribed;
+        private bool _disposed;
 
         public SceneScopeResolver(IObjectResolver projectResolver)
         {
@@ -38,6 +40,7 @@ namespace RhythmPulse.Misc
 
             SceneManager.sceneUnloaded -= OnSceneUnloaded;
             SceneManager.sceneUnloaded += OnSceneUnloaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
             _subscribed = true;
         }
 
@@ -46,6 +49,14 @@ namespace RhythmPulse.Misc
         /// </summary>
         public IObjectResolver Resolve()
         {
+            ThrowIfDisposed();
+
+            // A previous lookup proved there is no scene scope; scene events invalidate this result.
+            if (_fallbackCached)
+            {
+                return _projectResolver;
+            }
+
             if (IsCachedScopeAlive())
             {
                 return _cachedResolver;
@@ -54,8 +65,7 @@ namespace RhythmPulse.Misc
             ClearCache();
 
             LifetimeScope[] allScopes = UnityEngine.Object.FindObjectsByType<LifetimeScope>(
-                FindObjectsInactive.Include,
-                FindObjectsSortMode.None);
+                FindObjectsInactive.Exclude);
 
             for (int i = 0; i < allScopes.Length; i++)
             {
@@ -73,17 +83,20 @@ namespace RhythmPulse.Misc
                     continue;
                 }
 
-                // A scene scope is a child of the project scope.
-                if (scope.Parent != null)
+                // Only a direct child of the project scope is a scene scope; ignore nested/unrelated scopes.
+                if (scope.Parent is ProjectSharedLifetimeScope)
                 {
                     _cachedScope = scope;
                     _cachedResolver = scope.Container;
-                    _cachedSceneHandle = scope.gameObject.scene.handle;
+                    // Snapshot the Scene value, not its transient handle: Unity may recycle handles
+                    // after unload/reload, which would make a stale scope appear alive.
+                    _cachedScene = scope.gameObject.scene;
                     return _cachedResolver;
                 }
             }
 
-            // Not cached: a scene scope may appear later, and the project resolver stays valid either way.
+            // Remember the fallback so we do not rescan the whole scene for every spawned object.
+            _fallbackCached = true;
             return _projectResolver;
         }
 
@@ -92,7 +105,11 @@ namespace RhythmPulse.Misc
         /// </summary>
         public void Inject(object instance)
         {
-            if (instance == null)
+            ThrowIfDisposed();
+
+            // A destroyed Unity object is not `== null` when the reference is typed as System.Object.
+            if (instance == null ||
+                (instance is UnityEngine.Object unityObject && unityObject == null))
             {
                 return;
             }
@@ -109,37 +126,86 @@ namespace RhythmPulse.Misc
 
         private bool IsCachedScopeAlive()
         {
-            return _cachedResolver != null &&
-                   _cachedScope != null &&
-                   _cachedScope.Container != null &&
-                   _cachedScope.gameObject.scene.isLoaded &&
-                   _cachedScope.gameObject.scene.handle == _cachedSceneHandle;
+            if (_cachedResolver == null ||
+                _cachedScope == null ||
+                _cachedScope.Container == null)
+            {
+                return false;
+            }
+
+            UnityEngine.SceneManagement.Scene currentScene = _cachedScope.gameObject.scene;
+            return currentScene.isLoaded && IsSameScene(currentScene, _cachedScene);
+        }
+
+        private static bool IsSameScene(UnityEngine.SceneManagement.Scene left,
+            UnityEngine.SceneManagement.Scene right)
+        {
+            // Scene.handle is an internal, recyclable id; compare stable metadata instead.
+            return string.Equals(left.name, right.name, StringComparison.Ordinal) &&
+                   string.Equals(left.path, right.path, StringComparison.Ordinal);
         }
 
         private void ClearCache()
         {
             _cachedScope = null;
             _cachedResolver = null;
-            _cachedSceneHandle = -1;
+            _cachedScene = default;
+            _fallbackCached = false;
+        }
+
+        private void OnSceneLoaded(UnityEngine.SceneManagement.Scene scene, LoadSceneMode mode)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            // A newly loaded scene may introduce the scene scope; retry the lookup once.
+            _fallbackCached = false;
         }
 
         private void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
         {
-            if (_cachedSceneHandle == scene.handle)
+            if (_disposed)
+            {
+                return;
+            }
+
+            // The scope object may already be destroyed here, so compare against the snapshot.
+            if (_cachedResolver != null && IsSameScene(_cachedScene, scene))
             {
                 ClearCache();
+                return;
+            }
+
+            // Any unload can remove the only eligible scope behind a fallback result.
+            _fallbackCached = false;
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(SceneScopeResolver));
             }
         }
 
         public void Dispose()
         {
-            if (!_subscribed)
+            if (_disposed)
             {
                 return;
             }
 
-            SceneManager.sceneUnloaded -= OnSceneUnloaded;
-            _subscribed = false;
+            _disposed = true;
+
+            if (_subscribed)
+            {
+                SceneManager.sceneUnloaded -= OnSceneUnloaded;
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+                _subscribed = false;
+            }
+
             ClearCache();
         }
     }

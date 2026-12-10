@@ -145,7 +145,7 @@ namespace RhythmPulse.Cheat
         {
             return type == null
                 ? Array.Empty<UnityEngine.Object>()
-                : UnityEngine.Object.FindObjectsByType(type, FindObjectsSortMode.None);
+                : UnityEngine.Object.FindObjectsByType(type);
         }
     }
 }

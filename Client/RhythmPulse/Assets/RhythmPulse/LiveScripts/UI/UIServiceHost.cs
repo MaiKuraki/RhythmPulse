@@ -111,7 +111,7 @@ namespace RhythmPulse.UI
                 return resolved;
             }
 
-            return UnityEngine.Object.FindFirstObjectByType<UIRoot>(FindObjectsInactive.Include);
+            return UnityEngine.Object.FindAnyObjectByType<UIRoot>(FindObjectsInactive.Include);
         }
 
         public void Dispose()
